@@ -1,0 +1,568 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Travel Planner Widget</title>
+  <script src="/_sdk/data_sdk.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    body { box-sizing: border-box; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: transparent;
+      overflow: hidden;
+    }
+
+    .widget-container {
+      width: 100%;
+      max-width: 260px;
+      height: 100%;
+      margin: 0 auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+      overflow-x: hidden;
+      background: transparent;
+    }
+
+    /* ===== Cards (same shape + shadow as original) ===== */
+    .clock-card {
+      background: linear-gradient(135deg, #e6f3ff 0%, #f7fbff 100%);
+      border-radius: 20px;
+      padding: 24px 20px;
+      box-shadow: 0 12px 40px rgba(11,34,57,0.08), 0 2px 8px rgba(11,34,57,0.04);
+      color: #0b2239;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.85);
+      transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .clock-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.85), transparent);
+    }
+
+    .clock-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 16px 48px rgba(11,34,57,0.10), 0 4px 12px rgba(11,34,57,0.05);
+    }
+
+    .section-label {
+      font-size: 8px;
+      text-transform: uppercase;
+      letter-spacing: 2.5px;
+      opacity: 0.55;
+      margin-bottom: 12px;
+      font-weight: 500;
+      color: #0b3a66;
+    }
+
+    .greeting {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 18px;
+      font-weight: 300;
+      margin-bottom: 12px;
+      color: #0b3a66;
+      opacity: 0.95;
+      letter-spacing: 0.5px;
+    }
+
+    .time-display {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 48px;
+      font-weight: 300;
+      letter-spacing: 2px;
+      margin-bottom: 6px;
+      font-variant-numeric: lining-nums;
+      color: #0b2239;
+      line-height: 1.1;
+    }
+
+    .date-display {
+      font-size: 10px;
+      opacity: 0.6;
+      font-weight: 400;
+      letter-spacing: 1px;
+      color: #0b3a66;
+      text-transform: uppercase;
+    }
+
+    .quote-card,
+    .mood-card,
+    .reflection-card {
+      background: linear-gradient(135deg, #ffffff 0%, #f7fbff 100%);
+      border-radius: 20px;
+      padding: 24px 20px;
+      box-shadow: 0 8px 32px rgba(11,34,57,0.06), 0 1px 4px rgba(11,34,57,0.04);
+      position: relative;
+      border: 1px solid rgba(200,225,245,0.7);
+      transition: all 0.4s ease;
+    }
+
+    .mood-card, .reflection-card { padding: 20px 18px; }
+
+    .quote-card:hover,
+    .mood-card:hover,
+    .reflection-card:hover {
+      box-shadow: 0 12px 40px rgba(11,34,57,0.08), 0 2px 8px rgba(11,34,57,0.05);
+    }
+
+    .quote-label,
+    .mood-label,
+    .reflection-label {
+      font-size: 8px;
+      text-transform: uppercase;
+      letter-spacing: 2.5px;
+      color: #3b6a92;
+      margin-bottom: 14px;
+      font-weight: 500;
+      opacity: 0.55;
+      text-align: center;
+    }
+    .reflection-label { text-align: left; margin-bottom: 12px; }
+
+    .quote-text {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 17px;
+      line-height: 1.6;
+      color: #0b2239;
+      font-weight: 400;
+      text-align: center;
+      opacity: 0.98;
+      animation: fadeInUp 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .mood-options {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 4px;
+    }
+
+    .mood-btn {
+      background: linear-gradient(135deg, #e6f3ff 0%, #f7fbff 100%);
+      border: 1.5px solid rgba(30,123,214,0.18);
+      border-radius: 50%;
+      width: 48px;
+      height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      cursor: pointer;
+      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+      box-shadow: 0 2px 8px rgba(11,34,57,0.06);
+    }
+
+    .mood-btn:hover {
+      transform: translateY(-3px) scale(1.05);
+      box-shadow: 0 8px 20px rgba(30,123,214,0.18);
+      border-color: rgba(30,123,214,0.35);
+    }
+
+    .mood-btn.selected {
+      border-color: #1e7bd6;
+      border-width: 2px;
+      background: linear-gradient(135deg, #f7fbff 0%, #e6f3ff 100%);
+      transform: scale(1.05);
+      box-shadow: 0 6px 16px rgba(30,123,214,0.22), 0 0 0 4px rgba(30,123,214,0.10);
+      animation: selectPulse 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .mood-streak {
+      text-align: center;
+      margin-top: 14px;
+      font-size: 10px;
+      color: #3b6a92;
+      font-weight: 400;
+      letter-spacing: 0.5px;
+    }
+
+    .mood-streak span { color: #1e7bd6; font-weight: 600; }
+
+    .reflection-input {
+      width: 100%;
+      border: none;
+      background: transparent;
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      color: #0b2239;
+      padding: 10px 0;
+      outline: none;
+      resize: none;
+      line-height: 1.5;
+      min-height: 50px;
+      font-weight: 300;
+    }
+
+    .reflection-input::placeholder { color: #8fb3d2; font-style: italic; }
+    .reflection-input:focus::placeholder { opacity: 0.5; }
+
+    .save-indicator {
+      font-size: 9px;
+      color: #6a93b7;
+      text-align: right;
+      margin-top: 6px;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      letter-spacing: 1px;
+    }
+    .save-indicator.visible { opacity: 1; }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes selectPulse {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.12); }
+      100% { transform: scale(1.05); }
+    }
+
+    .time-display { animation: fadeInUp 0.6s cubic-bezier(0.4, 0, 0.2, 1); }
+
+    @media (max-width: 340px) {
+      .widget-container { max-width: 100%; padding: 10px; }
+      .time-display { font-size: 42px; }
+      .mood-btn { width: 44px; height: 44px; font-size: 18px; }
+    }
+
+    .widget-container::-webkit-scrollbar { width: 4px; }
+    .widget-container::-webkit-scrollbar-track { background: transparent; }
+    .widget-container::-webkit-scrollbar-thumb { background: rgba(11,34,57,0.22); border-radius: 4px; }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="https://cdn.tailwindcss.com" type="text/javascript"></script>
+ </head>
+
+ <body>
+  <div class="widget-container">
+   <div class="clock-card">
+    <div class="section-label" id="clockLabel">Local Time</div>
+    <div class="greeting" id="greeting">Bon Voyage</div>
+    <div class="time-display" id="timeDisplay">00:00</div>
+    <div class="date-display" id="dateDisplay">Loading...</div>
+   </div>
+
+   <div class="quote-card">
+    <div class="quote-label" id="quoteLabel">Travel Quote</div>
+    <div class="quote-text" id="quoteText">Loading...</div>
+   </div>
+
+   <div class="mood-card">
+    <div class="mood-label" id="moodLabel">Trip Vibe</div>
+    <div class="mood-options">
+      <button class="mood-btn" data-mood="adventure" title="Adventure" aria-label="Adventure vibe">🧭</button>
+      <button class="mood-btn" data-mood="sunny" title="Sunny" aria-label="Sunny vibe">☀️</button>
+      <button class="mood-btn" data-mood="chill" title="Chill" aria-label="Chill vibe">🌊</button>
+      <button class="mood-btn" data-mood="cozy" title="Cozy" aria-label="Cozy vibe">🏡</button>
+      <button class="mood-btn" data-mood="hustle" title="Go Mode" aria-label="Go mode vibe">✈️</button>
+    </div>
+    <div class="mood-streak" id="moodStreak">Start logging your trip vibes</div>
+   </div>
+
+   <div class="reflection-card">
+    <div class="reflection-label" id="reflectionLabel">Travel Note</div>
+    <textarea class="reflection-input" id="reflectionInput" placeholder="Add a plan, reminder, or packing note..." maxlength="200" aria-label="Travel note"></textarea>
+    <div class="save-indicator" id="saveIndicator">Saved</div>
+   </div>
+  </div>
+
+  <script>
+    const defaultConfig = {
+      // Travel palette (blue)
+      background_color: "#e6f3ff",
+      card_color: "#ffffff",
+      text_color: "#0b2239",
+      accent_color: "#1e7bd6",
+      secondary_surface: "#f7fbff",
+
+      font_family: "Inter",
+      font_size: 14,
+
+      // Travel labels
+      clock_label: "Local Time",
+      quote_label: "Travel Quote",
+      mood_label: "Trip Vibe",
+      reflection_label: "Travel Note"
+    };
+
+    const quotes = [
+      "Collect moments, not things.",
+      "Wherever you go becomes a part of you.",
+      "Take the scenic route.",
+      "Adventure is a mindset.",
+      "A journey of a thousand miles begins with a single step.",
+      "Wander often. Wonder always.",
+      "Not all those who wander are lost.",
+      "Life is short and the world is wide.",
+      "Go where you feel most alive.",
+      "Let your curiosity lead the way.",
+      "New places, new perspectives.",
+      "Find your next favorite view.",
+      "Travel is the only thing you buy that makes you richer.",
+      "Chase sunsets, not deadlines.",
+      "The best stories start with ‘I booked a trip.’"
+    ];
+
+    let moodRecords = [];
+    let isLoading = false;
+    let saveTimeout = null;
+
+    const dataHandler = {
+      onDataChanged(data) {
+        moodRecords = data;
+        updateMoodUI();
+        loadTodayReflection();
+      }
+    };
+
+    async function init() {
+      if (window.dataSdk) {
+        const initResult = await window.dataSdk.init(dataHandler);
+        if (!initResult.isOk) console.error("Failed to initialize data SDK");
+      }
+
+      if (window.elementSdk) {
+        await window.elementSdk.init({
+          defaultConfig,
+          onConfigChange: async (config) => {
+            const customFont = config.font_family || defaultConfig.font_family;
+            const baseSize = config.font_size || defaultConfig.font_size;
+            const baseFontStack = "-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+
+            document.body.style.fontFamily = `${customFont}, ${baseFontStack}`;
+
+            document.getElementById('clockLabel').textContent = config.clock_label || defaultConfig.clock_label;
+            document.getElementById('quoteLabel').textContent = config.quote_label || defaultConfig.quote_label;
+            document.getElementById('moodLabel').textContent = config.mood_label || defaultConfig.mood_label;
+            document.getElementById('reflectionLabel').textContent = config.reflection_label || defaultConfig.reflection_label;
+
+            const clockCard = document.querySelector('.clock-card');
+            clockCard.style.background = `linear-gradient(135deg, ${config.background_color || defaultConfig.background_color} 0%, ${config.secondary_surface || defaultConfig.secondary_surface} 100%)`;
+
+            document.querySelectorAll('.quote-card, .mood-card, .reflection-card').forEach(card => {
+              card.style.background = `linear-gradient(135deg, ${config.card_color || defaultConfig.card_color} 0%, ${config.secondary_surface || defaultConfig.secondary_surface} 100%)`;
+            });
+
+            document.querySelectorAll('.mood-btn').forEach(btn => {
+              btn.style.background = `linear-gradient(135deg, ${config.background_color || defaultConfig.background_color} 0%, ${config.secondary_surface || defaultConfig.secondary_surface} 100%)`;
+            });
+
+            document.querySelector('.quote-text').style.color = config.text_color || defaultConfig.text_color;
+            document.querySelector('.time-display').style.color = config.text_color || defaultConfig.text_color;
+            document.querySelector('.reflection-input').style.color = config.text_color || defaultConfig.text_color;
+
+            document.querySelectorAll('.mood-btn.selected').forEach(btn => {
+              btn.style.borderColor = config.accent_color || defaultConfig.accent_color;
+              btn.style.boxShadow = `0 6px 16px ${(config.accent_color || defaultConfig.accent_color)}33, 0 0 0 4px ${(config.accent_color || defaultConfig.accent_color)}14`;
+            });
+
+            const streakSpan = document.querySelector('.mood-streak span');
+            if (streakSpan) streakSpan.style.color = config.accent_color || defaultConfig.accent_color;
+
+            document.querySelector('.time-display').style.fontSize = `${baseSize * 3.4}px`;
+            document.querySelector('.greeting').style.fontSize = `${baseSize * 1.28}px`;
+            document.querySelector('.date-display').style.fontSize = `${baseSize * 0.71}px`;
+            document.querySelector('.quote-text').style.fontSize = `${baseSize * 1.21}px`;
+            document.querySelector('.reflection-input').style.fontSize = `${baseSize * 0.93}px`;
+
+            document.querySelectorAll('.section-label, .quote-label, .mood-label, .reflection-label').forEach(el => {
+              el.style.fontSize = `${baseSize * 0.57}px`;
+            });
+          },
+          mapToCapabilities: (config) => ({
+            recolorables: [
+              { get: () => config.background_color || defaultConfig.background_color, set: (value) => window.elementSdk?.setConfig({ background_color: value }) },
+              { get: () => config.secondary_surface || defaultConfig.secondary_surface, set: (value) => window.elementSdk?.setConfig({ secondary_surface: value }) },
+              { get: () => config.text_color || defaultConfig.text_color, set: (value) => window.elementSdk?.setConfig({ text_color: value }) },
+              { get: () => config.accent_color || defaultConfig.accent_color, set: (value) => window.elementSdk?.setConfig({ accent_color: value }) },
+              { get: () => config.card_color || defaultConfig.card_color, set: (value) => window.elementSdk?.setConfig({ card_color: value }) }
+            ],
+            borderables: [],
+            fontEditable: { get: () => config.font_family || defaultConfig.font_family, set: (value) => window.elementSdk?.setConfig({ font_family: value }) },
+            fontSizeable: { get: () => config.font_size || defaultConfig.font_size, set: (value) => window.elementSdk?.setConfig({ font_size: value }) }
+          }),
+          mapToEditPanelValues: (config) => new Map([
+            ["clock_label", config.clock_label || defaultConfig.clock_label],
+            ["quote_label", config.quote_label || defaultConfig.quote_label],
+            ["mood_label", config.mood_label || defaultConfig.mood_label],
+            ["reflection_label", config.reflection_label || defaultConfig.reflection_label]
+          ])
+        });
+      }
+
+      updateClock();
+      setInterval(updateClock, 1000);
+      displayRandomQuote();
+      setupMoodTracking();
+      setupReflectionInput();
+      updateGreeting();
+    }
+
+    function updateGreeting() {
+      const hour = new Date().getHours();
+      const greetingEl = document.getElementById('greeting');
+
+      if (hour < 12) greetingEl.textContent = 'Good Morning, Traveler';
+      else if (hour < 17) greetingEl.textContent = 'Good Afternoon, Explorer';
+      else greetingEl.textContent = 'Good Evening, Wanderer';
+    }
+
+    function updateClock() {
+      const now = new Date();
+      const hours = now.getHours().toString().padStart(2, '0');
+      const minutes = now.getMinutes().toString().padStart(2, '0');
+      document.getElementById('timeDisplay').textContent = `${hours}:${minutes}`;
+
+      const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+      const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+      const dayName = days[now.getDay()];
+      const monthName = months[now.getMonth()];
+      const date = now.getDate();
+      document.getElementById('dateDisplay').textContent = `${dayName} · ${monthName} ${date}`;
+    }
+
+    function displayRandomQuote() {
+      const randomQuote = quotes[Math.floor(Math.random() * quotes.length)];
+      document.getElementById('quoteText').textContent = randomQuote;
+    }
+
+    function setupMoodTracking() {
+      document.querySelectorAll('.mood-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const mood = btn.dataset.mood;
+          await logMood(mood);
+        });
+      });
+    }
+
+    async function logMood(mood) {
+      if (isLoading) return;
+
+      const today = new Date().toISOString().split('T')[0];
+      const existingToday = moodRecords.find(r => r.date === today);
+
+      if (existingToday) {
+        if (existingToday.mood === mood) return;
+
+        isLoading = true;
+        const updatedRecord = { ...existingToday, mood };
+        if (window.dataSdk) {
+          const result = await window.dataSdk.update(updatedRecord);
+          if (!result.isOk) console.error("Failed to update mood");
+        }
+        isLoading = false;
+      } else {
+        if (moodRecords.length >= 999) { showSaveIndicator("Limit reached"); return; }
+
+        isLoading = true;
+        const newRecord = { id: Date.now().toString(), mood, date: today, note: "" };
+        if (window.dataSdk) {
+          const result = await window.dataSdk.create(newRecord);
+          if (!result.isOk) console.error("Failed to create mood");
+        }
+        isLoading = false;
+      }
+    }
+
+    function updateMoodUI() {
+      const today = new Date().toISOString().split('T')[0];
+      const todayMood = moodRecords.find(r => r.date === today);
+
+      document.querySelectorAll('.mood-btn').forEach(btn => {
+        btn.classList.remove('selected');
+        if (todayMood && btn.dataset.mood === todayMood.mood) btn.classList.add('selected');
+      });
+
+      const sortedRecords = [...moodRecords].sort((a, b) => new Date(b.date) - new Date(a.date));
+      let streak = 0;
+      const now = new Date();
+
+      for (let i = 0; i < sortedRecords.length; i++) {
+        const recordDate = new Date(sortedRecords[i].date);
+        const expectedDate = new Date(now);
+        expectedDate.setDate(expectedDate.getDate() - i);
+
+        if (recordDate.toISOString().split('T')[0] === expectedDate.toISOString().split('T')[0]) streak++;
+        else break;
+      }
+
+      const streakEl = document.getElementById('moodStreak');
+      if (streak > 0) streakEl.innerHTML = `<span>${streak}</span> ${streak === 1 ? 'day' : 'days'} of trip vibes logged`;
+      else streakEl.textContent = 'Start logging your trip vibes';
+    }
+
+    function setupReflectionInput() {
+      const input = document.getElementById('reflectionInput');
+      input.addEventListener('input', () => {
+        clearTimeout(saveTimeout);
+        saveTimeout = setTimeout(async () => { await saveReflection(input.value); }, 1000);
+      });
+    }
+
+    async function saveReflection(note) {
+      if (isLoading) return;
+
+      const today = new Date().toISOString().split('T')[0];
+      const existingToday = moodRecords.find(r => r.date === today);
+
+      if (existingToday) {
+        isLoading = true;
+        const updatedRecord = { ...existingToday, note };
+        if (window.dataSdk) {
+          const result = await window.dataSdk.update(updatedRecord);
+          if (result.isOk) showSaveIndicator("Saved");
+        }
+        isLoading = false;
+      } else {
+        if (moodRecords.length >= 999) { showSaveIndicator("Limit reached"); return; }
+
+        isLoading = true;
+        const newRecord = { id: Date.now().toString(), mood: "", date: today, note };
+        if (window.dataSdk) {
+          const result = await window.dataSdk.create(newRecord);
+          if (result.isOk) showSaveIndicator("Saved");
+        }
+        isLoading = false;
+      }
+    }
+
+    function loadTodayReflection() {
+      const today = new Date().toISOString().split('T')[0];
+      const todayRecord = moodRecords.find(r => r.date === today);
+      const input = document.getElementById('reflectionInput');
+      input.value = (todayRecord && todayRecord.note) ? todayRecord.note : '';
+    }
+
+    function showSaveIndicator(message) {
+      const indicator = document.getElementById('saveIndicator');
+      indicator.textContent = message;
+      indicator.classList.add('visible');
+      setTimeout(() => indicator.classList.remove('visible'), 2000);
+    }
+
+    init();
+  </script>
+ </body>
+</html>
